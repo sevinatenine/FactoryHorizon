@@ -8,34 +8,120 @@ const hotbarItemSlots = 8;
 const UI = { cell: 0, pad: 0, hotbar: {}, inv: {} };
 
 var items = {
-    pickaxe: {
-        name: "Pickaxe",
-        stackable: false
+    ironPickaxe: { name: "Iron Pickaxe", stackable: false, tool: { type: "pickaxe", speed: 2, tier: 2 } },
+    copperPickaxe: { name: "Copper Pickaxe", stackable: false, tool: { type: "pickaxe", speed: 1.5, tier: 1 } },
+    goldPickaxe: { name: "Gold Pickaxe", stackable: false, tool: { type: "pickaxe", speed: 3, tier: 1 } },
+    ironShovel: { name: "Iron Shovel", stackable: false, tool: { type: "shovel", speed: 2, tier: 2 } },
+    copperShovel: { name: "Copper Shovel", stackable: false, tool: { type: "shovel", speed: 1.5, tier: 1 } },
+    goldShovel: { name: "Gold Shovel", stackable: false, tool: { type: "shovel", speed: 3, tier: 1 } },
+    dirt: { name: "Dirt", stackable: true, maxStack: 99 },
+    gravel: { name: "Gravel", stackable: true, maxStack: 99 },
+    clay: { name: "Clay", stackable: true, maxStack: 99 },
+    stone: { name: "Stone", stackable: true, maxStack: 99 },
+    sand: { name: "Sand", stackable: true, maxStack: 99 },
+    ironOre: { name: "Iron Ore", stackable: true, maxStack: 99 },
+    copperOre: { name: "Copper Ore", stackable: true, maxStack: 99 },
+    coal: { name: "Coal", stackable: true, maxStack: 99 },
+    goldOre: { name: "Gold Ore", stackable: true, maxStack: 99 },
+    tinOre: { name: "Tin Ore", stackable: true, maxStack: 99 },
+    leadOre: { name: "Lead Ore", stackable: true, maxStack: 99 }
+};
+
+var blocks = {
+    grass: { name: "Grass", layer: "surface", drops: "dirt", time: 0.5, tags: ["shovel"] },
+    dirt: { name: "Dirt", layer: "surface", drops: "dirt", time: 0.5, tags: ["shovel"] },
+    gravel: { name: "Gravel", layer: "surface", drops: "gravel", time: 0.7, tags: ["shovel"] },
+    clay: { name: "Clay", layer: "surface", drops: "clay", time: 0.8, tags: ["shovel"] },
+    sand: { name: "Sand", layer: "surface", drops: "sand", time: 0.5, tags: ["shovel"] },
+
+    stone: { name: "Stone", layer: "under", drops: "stone", time: 1.5, tags: ["pickaxe"] },
+    coalVein: { name: "Coal Vein", layer: "under", drops: "coal", time: 1.8, tags: ["pickaxe"] },
+    ironVein: { name: "Iron Vein", layer: "under", drops: "ironOre", time: 2.0, tags: ["pickaxe"] },
+    copperVein: { name: "Copper Vein", layer: "under", drops: "copperOre", time: 2.0, tags: ["pickaxe"], tier: 1 },
+    tinVein: { name: "Tin Vein", layer: "under", drops: "tinOre", time: 2.2, tags: ["pickaxe"], tier: 1 },
+    leadVein: { name: "Lead Vein", layer: "under", drops: "leadOre", time: 2.2, tags: ["pickaxe"], tier: 1 },
+    goldVein: { name: "Gold Vein", layer: "under", drops: "goldOre", time: 3.0, tags: ["pickaxe"], tier: 2 },
+
+    cave: { name: "Cave", layer: "under", drops: null, time: 0 },
+    water: { name: "Water", layer: "surface", drops: null, time: 0, mineable: false, walkable: false, frames: ["water0", "water1"] },
+    oil: { name: "Oil", layer: "surface", drops: null, time: 0, mineable: false, walkable: false },
+};
+
+var buildings = {
+    workbench: { name: "Workbench", w: 2, h: 1, sprites: ["workbenchLeft", "workbenchRight"], tags: ["pickaxe"] },
+    smelter: { name: "Smelter", w: 1, h: 1, sprites: ["smelter"], tags: ["pickaxe"] },
+    kiln: { name: "Kiln", w: 1, h: 1, sprites: ["kiln"], tags: ["pickaxe"] },
+    chest: { name: "Chest", w: 1, h: 1, sprites: ["chest"], slots: 16, tags: ["pickaxe"] }
+};
+
+var objects = {
+    tree: {
+        name: "Tree", drops: "wood", amount: [2, 4], time: 1.5, tags: ["axe"], solid: true,
+        sprite: "tree", spriteH: 2
     }
 };
 
+const OBJ_IMG = {};
+for (const o of Object.values(objects)) {
+    const img = new Image();
+    img.src = `./assets/objects/${o.sprite}.png`;
+    OBJ_IMG[o.sprite] = img;
+}
+
+const TILE_LOOKUP = Object.keys(blocks);
+
+const PLAYER_REACH = 12;
+
 var player = {
     inventory: {
-        hotbar: Array.from({ length: 8 }).map(e => { return { type: "pickaxe", qty: 1 } }),
+        hotbar: Array.from({ 0: { type: "ironPickaxe", qty: 1 }, length: 8 }).map(e => e ? e : { type: "", qty: 0 }),
         backpack: Array.from({ length: 32 }).map(e => { return { type: "", qty: 0 } })
     },
     x: 0,
     y: 0
 };
 
-const TILE_LOOKUP = [
-    "dirt", "grass", "gravel", "clay", "stone", "sand",
-    "ironVein", "copperVein", "coalVein", "goldVein", "tinVein", "leadVein",
-    "cave"
-];
+function heldTool() {
+    const s = player.inventory.hotbar[selectedSlot];
+    return s && s.type ? items[s.type].tool || null : null;
+}
+
+function toolSpeed(block) {
+    const t = heldTool();
+    if (!t || !block.tags || !block.tags.includes(t.type)) return 1;
+    return t.speed;
+}
+
+function targetDef(tx, ty) {
+    const o = getObject(tx, ty);
+    if (o) return objects[o];
+    const id = getTile(tx, ty);
+    return id < 0 || id === CAVE ? null : blocks[idToTile(id)];
+}
+
+const SPEED = 10;
+
 const CAVE = TILE_LOOKUP.indexOf("cave");
 
-const TILE_IMAGES = [];
+const TILE_IMG = {};
+{
+    const names = new Set();
+    for (const [name, b] of Object.entries(blocks)) {
+        if (b.frames) b.frames.forEach(f => names.add(f));
+        else names.add(name);
+    }
+    for (const name of names) {
+        const img = new Image();
+        img.src = `./assets/tiles/${name}.png`;
+        TILE_IMG[name] = img;
+    }
+}
 
-for (var i = 0; i < TILE_LOOKUP.length; i++) {
-    var img = new Image();
-    img.src = "./assets/tiles/" + TILE_LOOKUP[i] + ".png";
-    TILE_IMAGES[i] = img;
+const ITEM_IMG = {};
+for (const name of Object.keys(items)) {
+    const img = new Image();
+    img.src = `./assets/items/${name}.png`;
+    ITEM_IMG[name] = img;
 }
 
 const CHUNK_SIZE = 16;
@@ -63,21 +149,34 @@ function chunkToID(chunk) {
 }
 
 function getPointsInCircle(cx, cy, r) {
-  const points = [];
-  const rSquared = r * r;
+    const points = [];
+    const rSquared = r * r;
 
-  for (let x = cx - r; x <= cx + r; x++) {
-    for (let y = cy - r; y <= cy + r; y++) {
-      const dx = x - cx;
-      const dy = y - cy;
-      
-      if (dx * dx + dy * dy <= rSquared) {
-        points.push({ x, y });
-      }
+    for (let x = cx - r; x <= cx + r; x++) {
+        for (let y = cy - r; y <= cy + r; y++) {
+            const dx = x - cx;
+            const dy = y - cy;
+
+            if (dx * dx + dy * dy <= rSquared) {
+                points.push({ x, y });
+            }
+        }
     }
-  }
 
-  return points;
+    return points;
+}
+
+function getObject(tx, ty) {
+    const c = getChunkAt(tx, ty);
+    if (!c) return null;
+    const { x, y } = localIndex(tx, ty);
+    return c.objects[y][x];
+}
+function setObject(tx, ty, v) {
+    const c = getChunkAt(tx, ty);
+    if (!c) return;
+    const { x, y } = localIndex(tx, ty);
+    c.objects[y][x] = v;
 }
 
 function fbm(x, y, octaves = 4, lacunarity = 2, gain = 0.5) {
@@ -91,6 +190,46 @@ function fbm(x, y, octaves = 4, lacunarity = 2, gain = 0.5) {
     }
 
     return sum / norm;
+}
+
+function hash2(x, y) {
+    let h = (x * 374761393 + y * 668265263) | 0;
+    h = (h ^ (h >>> 13)) * 1274126177;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+function generateObjects(chunk, surface) {
+    const grid = [];
+    for (let y = 0; y < CHUNK_SIZE; y++) {
+        const row = [];
+        for (let x = 0; x < CHUNK_SIZE; x++) {
+            const wx = chunk.x * CHUNK_SIZE + x, wy = chunk.y * CHUNK_SIZE + y;
+            let o = null;
+            if (surface[y][x] === tileToId("grass")) {
+                const forest = fbm(wx * 0.05 + 8000, wy * 0.05 + 8000, 3);
+                if (forest > 0.1 && hash2(wx, wy) < 0.35) o = "tree";
+            }
+            row.push(o);
+        }
+        grid.push(row);
+    }
+    return grid;
+}
+
+const ORES = [
+    { tile: "goldVein",   off: 10000, thr: 0.34 },
+    { tile: "leadVein",   off: 12000, thr: 0.30 },
+    { tile: "tinVein",    off: 14000, thr: 0.30 },
+    { tile: "copperVein", off: 16000, thr: 0.27 },
+    { tile: "ironVein",   off: 18000, thr: 0.27 },
+    { tile: "coalVein",   off: 20000, thr: 0.25 },
+];
+
+function underTile(wx, wy) {
+    for (const o of ORES) {
+        if (fbm(wx * 0.12 + o.off, wy * 0.12 + o.off, 3) > o.thr) return tileToId(o.tile);
+    }
+    return tileToId("stone");
 }
 
 function generateTerrain(chunk, type) {
@@ -107,7 +246,7 @@ function generateTerrain(chunk, type) {
             if (type == "surface") {
                 row.push(surfaceTile(wx, wy));
             } else if (type == "under") {
-                row.push(tileToId(Math.random() < 0.1 ? "ironVein" : "stone"));
+                row.push(underTile(wx, wy));
             }
         }
         grid.push(row);
@@ -116,14 +255,18 @@ function generateTerrain(chunk, type) {
 }
 
 function surfaceTile(wx, wy) {
-    const base   = fbm(wx * 0.04, wy * 0.04, 4);
+    const base = fbm(wx * 0.04, wy * 0.04, 4);
     const detail = fbm(wx * 0.3 + 500, wy * 0.3 + 500, 2) * 0.15;
     const n = base + detail;
 
-    const clay   = fbm(wx * 0.08 + 2000, wy * 0.08 + 2000, 3);
+    const clay = fbm(wx * 0.08 + 2000, wy * 0.08 + 2000, 3);
     const gravel = fbm(wx * 0.10 + 4000, wy * 0.10 + 4000, 3);
+    const oil = fbm(wx * 0.06 + 6000, wy * 0.06 + 6000, 3);
 
-    if (clay > 0.22)   return tileToId("clay");
+    if (n < -0.22) return tileToId("water");
+    if (oil > 0.25) return tileToId("oil");
+    if (n < -0.17) return tileToId("sand");
+    if (clay > 0.22) return tileToId("clay");
     if (gravel > 0.22) return tileToId("gravel");
     return tileToId(n > -0.02 ? "grass" : "dirt");
 }
@@ -141,11 +284,11 @@ function processChunks(playerX, playerY) {
         if (!c || !c?.generated) {
             var surfaceGrid = generateTerrain(i, "surface");
             var underGrid = generateTerrain(i, "under");
-
             chunks.set(key, {
                 generated: true,
                 surface: surfaceGrid,
-                under: underGrid
+                under: underGrid,
+                objects: generateObjects(i, surfaceGrid)
             });
         }
     }
@@ -178,6 +321,11 @@ const COLORS = {
 };
 
 const IMAGES_TO_LOAD = {
+    break0: "./assets/break0.png",
+    break1: "./assets/break1.png",
+    break2: "./assets/break2.png",
+    break3: "./assets/break3.png",
+    break4: "./assets/break4.png",
     hotbarMenu: "./assets/hotbarMenu.png"
 };
 
@@ -187,6 +335,33 @@ for (var i of Object.entries(IMAGES_TO_LOAD)) {
     var img = new Image();
     img.src = i[1];
     IMAGES[i[0]] = img;
+}
+
+function addToInventory(type, qty = 1) {
+    const def = items[type];
+    if (!def) return qty;
+    const inv = player.inventory;
+
+    if (def.stackable) {
+        for (const s of [...inv.hotbar, ...inv.backpack]) {
+            if (s.type === type && s.qty < def.maxStack) {
+                const n = Math.min(qty, def.maxStack - s.qty);
+                s.qty += n;
+                qty -= n;
+                if (qty <= 0) return 0;
+            }
+        }
+    }
+
+    for (const s of inv.backpack) {
+        if (s.type) continue;
+        const n = def.stackable ? Math.min(qty, def.maxStack) : 1;
+        s.type = type;
+        s.qty = n;
+        qty -= n;
+        if (qty <= 0) return 0;
+    }
+    return qty;
 }
 
 var lastChunkKey = "";
@@ -274,6 +449,9 @@ function drawHotbar() {
             drawSlot(r, i === selectedSlot);
             ctx.fillStyle = "white";
             ctx.fillText(String(i + 1), r.x + 4, r.y + 5);
+
+            drawItem(player.inventory.hotbar[i], r);
+
         } else {
             ctx.fillStyle = COLORS.hotbarFill;
             ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -287,7 +465,9 @@ function drawInventory() {
     ctx.save();
     drawPanel(UI.inv);
     for (let i = 0; i < 32; i++) {
-        drawSlot(slotRect(UI.inv, i, 8), false);
+        const r = slotRect(UI.inv, i, 8);
+        drawSlot(r, false);
+        drawItem(player.inventory.backpack[i], r);
     }
     ctx.restore();
 }
@@ -331,6 +511,86 @@ function updateCamera(dt) {
 
 let camX = 0, camY = 0;
 
+var miningTile = false;
+var miningCoords = { x: 0, y: 0 };
+
+const MINING_STAGES = 5;
+
+var miningValue = 0;
+
+function miningProgress() { return miningValue; }
+
+function startMiningTile(tx, ty) {
+    miningCoords = { x: tx, y: ty };
+    miningTile = true;
+    miningValue = 0;
+}
+
+function stopMiningTile() {
+    miningTile = false;
+    miningValue = 0;
+}
+
+function updateMining(dt) {
+    if (!miningTile) return;
+    const b = targetDef(miningCoords.x, miningCoords.y);
+    if (!b || !b.time) { stopMiningTile(); return; }
+
+    miningValue += dt * toolSpeed(b) / b.time;
+    if (miningValue >= 1) {
+        mineTile(miningCoords.x, miningCoords.y);
+        stopMiningTile();
+    }
+}
+
+function canMine(tx, ty) {
+    const id = getTile(tx, ty);
+    if (id < 0 || id === CAVE) return false;
+    const b = targetDef(tx, ty);
+    if (!b || b.mineable === false) return false;
+
+    if (b.tier) {
+        const t = heldTool();
+        if (!t || !b.tags || !b.tags.includes(t.type) || t.tier < b.tier) return false;
+    }
+    return Math.hypot(tx + 0.5 - player.x, ty + 0.5 - player.y) <= PLAYER_REACH;
+}
+
+const INSET = 0.15;
+
+function drawItem(stack, r) {
+    if (!stack || !stack.type) return;
+    const img = ITEM_IMG[stack.type];
+    if (img && img.complete && img.naturalWidth > 0) {
+        ctx.imageSmoothingEnabled = false;
+
+        const ix = r.x + r.w * INSET;
+        const iy = r.y + r.h * INSET;
+        const iw = r.w * (1 - INSET * 2);
+        const ih = r.h * (1 - INSET * 2);
+        ctx.drawImage(img, ix, iy, iw, ih);
+    } else {
+        ctx.fillStyle = "#888";
+        ctx.fillRect(r.x + r.w * 0.2, r.y + r.h * 0.2, r.w * 0.6, r.h * 0.6);
+    }
+    if (stack.qty > 1) {
+        ctx.save();
+        ctx.fillStyle = "white";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "bottom";
+        ctx.font = `${Math.round(UI.cell * 0.25)}px monospace`;
+        ctx.fillText(String(stack.qty), r.x + r.w - 3, r.y + r.h - 2);
+        ctx.restore();
+    }
+}
+
+function drawPlayer() {
+    const px = Math.round(player.x * TILE_SIZE - camX - TILE_SIZE / 2);
+    const py = Math.round(player.y * TILE_SIZE - camY - TILE_SIZE / 2);
+    ctx.fillStyle = "#e33";
+    ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+}
+
 function drawWorld() {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
@@ -348,52 +608,71 @@ function drawWorld() {
             const id = getTile(tx, ty);
             if (id < 0) continue;
 
-            const img = TILE_IMAGES[id];
-            if (!img.complete) continue;
+            const b = blocks[idToTile(id)];
+            const imgName = b.frames
+                ? b.frames[Math.floor(performance.now() / 500) % b.frames.length]
+                : idToTile(id);
+            const img = TILE_IMG[imgName];
+            if (!img || !img.complete || img.naturalWidth === 0) continue;
 
             const sx = Math.round(tx * TILE_SIZE - camX);
             const sy = Math.round(ty * TILE_SIZE - camY);
             ctx.drawImage(img, sx, sy, TILE_SIZE, TILE_SIZE);
 
-            if (miningTile && miningCoords.x == tx && miningCoords.y == ty) {
-                ctx.fillRect(sx, sy, TILE_SIZE, TILE_SIZE);
+            if (miningTile && miningCoords.x === tx && miningCoords.y === ty) {
+                const f = Math.min(Math.floor(miningProgress() * MINING_STAGES), MINING_STAGES - 1);
+                ctx.drawImage(IMAGES["break" + f], sx, sy, TILE_SIZE, TILE_SIZE);
             }
         }
     }
 
-    const px = Math.round(player.x * TILE_SIZE - camX - TILE_SIZE / 2);
-    const py = Math.round(player.y * TILE_SIZE - camY - TILE_SIZE / 2);
-    ctx.fillStyle = "#e33";
-    ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+    const playerRow = Math.floor(player.y);
+    let playerDrawn = false;
+
+    for (let ty = y0; ty <= y1 + 2; ty++) {
+        if (!playerDrawn && ty > playerRow) { drawPlayer(); playerDrawn = true; }
+        for (let tx = x0; tx <= x1; tx++) {
+            const o = getObject(tx, ty);
+            if (!o) continue;
+            const d = objects[o];
+            const img = OBJ_IMG[d.sprite];
+            if (!img || !img.complete || img.naturalWidth === 0) continue;
+            const sx = Math.round(tx * TILE_SIZE - camX);
+            const sy = Math.round((ty + 1) * TILE_SIZE - camY - TILE_SIZE * d.spriteH);
+            ctx.drawImage(img, sx, sy, TILE_SIZE, TILE_SIZE * d.spriteH);
+
+            if (miningTile && miningCoords.x === tx && miningCoords.y === ty) {
+                const f = Math.min(Math.floor(miningProgress() * MINING_STAGES), MINING_STAGES - 1);
+                ctx.drawImage(IMAGES["break" + f], sx, Math.round(ty * TILE_SIZE - camY), TILE_SIZE, TILE_SIZE);
+            }
+        }
+    }
+    if (!playerDrawn) drawPlayer();
 
     ctx.restore();
 }
 
-var miningTile = false;
-var miningCoords = { x: 0, y: 0 };
-var miningProgress = 0;
+function mineTile(tx, ty) {
+    const o = getObject(tx, ty);
+    if (o) {
+        const d = objects[o];
+        addToInventory(d.drops, d.amount[0] + Math.floor(Math.random() * (d.amount[1] - d.amount[0] + 1)));
+        setObject(tx, ty, null);
+        return;
+    }
+    
+    const c = getChunkAt(tx, ty);
+    if (!c) return;
+    const { x, y } = localIndex(tx, ty);
 
-function startMiningTile(tx, ty) {
-    miningCoords = { x: tx, y: ty };
-    miningTile = true;
-    miningProgress = 10;
+    if (c.surface[y][x] !== -1) {
+        addToInventory(blocks[idToTile(c.surface[y][x])].drops, 1);
+        c.surface[y][x] = -1;
+    } else if (c.under[y][x] !== CAVE) {
+        addToInventory(blocks[idToTile(c.under[y][x])].drops, 1);
+        c.under[y][x] = CAVE;
+    }
 }
-
-function stopMiningTile() {
-    miningTile = false;
-    miningProgress = 0;
-}
-
-// const c = getChunkAt(tx, ty);
-//     if (!c) return;
-//     const { x, y } = localIndex(tx, ty);
-
-//     if (c.surface[y][x] !== -1) {
-//         c.surface[y][x] = -1;
-//     } else if (c.under[y][x] !== CAVE) {
-//         // addToInventory(idToTile(c.under[y][x]), 1);
-//         c.under[y][x] = CAVE;
-//     }
 
 function drawUI() {
     drawHotbar();
@@ -406,25 +685,46 @@ function collides(px, py, x, y, w, h) {
 
 let lastTime = performance.now();
 
+let mouseDown = false;
+
+function overUI(px, py) {
+    const h = UI.hotbar, v = UI.inv;
+    return collides(px, py, h.x, h.y, h.w, h.h) ||
+        (inventoryOpen && collides(px, py, v.x, v.y, v.w, v.h));
+}
+
 function tick(now) {
     const dt = Math.min((now - lastTime) / 1000, 0.1);
     lastTime = now;
-    
-    for (var i = 1; i <= 8; i++) {
-        if (keysDown[i]) {
-            selectedSlot = i - 1;
-        }
+
+    let dx = (keysDown["KeyD"] ? 1 : 0) - (keysDown["KeyA"] ? 1 : 0);
+    let dy = (keysDown["KeyS"] ? 1 : 0) - (keysDown["KeyW"] ? 1 : 0);
+    if (dx || dy) {
+        const len = Math.hypot(dx, dy);
+        player.x += (dx / len) * SPEED * dt;
+        player.y += (dy / len) * SPEED * dt;
+        onPlayerMove();
     }
 
-    const speed = 0.1;
-    let moved = false;
-    if (keysDown["w"]) { player.y -= speed; moved = true; }
-    if (keysDown["s"]) { player.y += speed; moved = true; }
-    if (keysDown["a"]) { player.x -= speed; moved = true; }
-    if (keysDown["d"]) { player.x += speed; moved = true; }
-    if (moved) onPlayerMove();
+    for (let i = 1; i <= 8; i++) {
+        if (keysDown["Digit" + i]) selectedSlot = i - 1;
+    }
 
     updateCamera(dt);
+
+    if (mouseDown && !inventoryOpen && !overUI(mouseX, mouseY)) {
+        const tx = Math.floor((mouseX + camX) / TILE_SIZE);
+        const ty = Math.floor((mouseY + camY) / TILE_SIZE);
+        if (!miningTile || tx !== miningCoords.x || ty !== miningCoords.y) {
+            canMine(tx, ty) ? startMiningTile(tx, ty) : stopMiningTile();
+        }
+    } else if (miningTile) {
+        stopMiningTile();
+    }
+
+    if (miningTile && !canMine(miningCoords.x, miningCoords.y)) stopMiningTile();
+
+    updateMining(dt);
 
     ctx.clearRect(0, 0, width, height);
     drawWorld();
@@ -433,20 +733,16 @@ function tick(now) {
 }
 
 window.addEventListener("keydown", (event) => {
-    keysDown[event.key] = true;
-    if (event.code == "KeyE" && !event.repeat) {
-        if (inventoryOpen) {
-            inventoryOpen = false;
-        } else {
-            inventoryOpen = true;
-        }
-    } else if (event.code == "Escape" && !event.repeat) {
-        if (inventoryOpen) inventoryOpen = false;
+    keysDown[event.code] = true;
+    if (event.code === "KeyE" && !event.repeat) {
+        inventoryOpen = !inventoryOpen;
+    } else if (event.code === "Escape" && !event.repeat) {
+        inventoryOpen = false;
     }
 });
 
 window.addEventListener("keyup", (event) => {
-    keysDown[event.key] = false;
+    keysDown[event.code] = false;
 });
 
 window.addEventListener("mousemove", (event) => {
@@ -455,22 +751,19 @@ window.addEventListener("mousemove", (event) => {
 });
 
 window.addEventListener("mousedown", (event) => {
+    mouseX = event.clientX;
+    mouseY = event.clientY;
     const b = slotRect(UI.hotbar, hotbarSlots - 1, hotbarSlots);
-    if (collides(event.clientX, event.clientY, b.x, b.y, b.w, b.h)) {
+    if (collides(mouseX, mouseY, b.x, b.y, b.w, b.h)) {
         inventoryOpen = !inventoryOpen;
     } else {
-        if (!inventoryOpen) {
-            const tx = Math.floor((event.clientX + camX) / TILE_SIZE);
-            const ty = Math.floor((event.clientY + camY) / TILE_SIZE);
-            startMiningTile(tx, ty);
-        }
+        mouseDown = true;
     }
 });
 
-window.addEventListener("mouseup", (event) => {
-    if (miningTile) {
-        stopMiningTile();
-    }
-})
+window.addEventListener("mouseup", () => {
+    mouseDown = false;
+    stopMiningTile();
+});
 
 requestAnimationFrame(tick);
