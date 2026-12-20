@@ -24,7 +24,12 @@ var items = {
     coal: { name: "Coal", stackable: true, maxStack: 99 },
     goldOre: { name: "Gold Ore", stackable: true, maxStack: 99 },
     tinOre: { name: "Tin Ore", stackable: true, maxStack: 99 },
-    leadOre: { name: "Lead Ore", stackable: true, maxStack: 99 }
+    leadOre: { name: "Lead Ore", stackable: true, maxStack: 99 },
+    log: { name: "Log", stackable: true, maxStack: 99 },
+    stick: { name: "Stick", stackable: true, maxStack: 99 },
+    workbench: { name: "Workbench", stackable: true, maxStack: 99 },
+    berry: { name: "Berry", stackable: true, maxStack: 99 },
+    plank: { name: "Plank", stackable: true, maxStack: 99 }
 };
 
 var blocks = {
@@ -56,16 +61,61 @@ var buildings = {
 
 var objects = {
     tree: {
-        name: "Tree", drops: "wood", amount: [2, 4], time: 1.5, tags: ["axe"], solid: true,
-        sprite: "tree", spriteH: 2
+        name: "Tree", time: 1.5, tags: ["axe"], solid: true,
+        sprites: ["treeTop", "treeBottom"],
+        drops: [{ item: "log", min: 2, max: 4 }, { item: "stick", min: 1, max: 2, chance: 0.5 }]
+    },
+    bush: {
+        name: "Bush", time: 0.4, tags: [], solid: false,
+        sprites: ["bush"],
+        drops: [{ item: "berry", min: 1, max: 3 }, { item: "stick", chance: 0.3 }]
+    },
+    workbench: {
+        name: "Workbench", time: 1, tags: ["axe"], solid: true,
+        w: 2, sprites: ["workbenchLeft", "workbenchRight"],
+        drops: "workbench"
     }
 };
 
+const recipies = [
+    {
+        for: "plank",
+        qty: 2,
+        type: "noOrder",
+        ingredients: [
+            {
+                "log": 1
+            }
+        ]
+    },
+    {
+        for: "stick",
+        qty: 4,
+        type: "noOrder",
+        ingredients: [
+            {
+                "plank": 1
+            }
+        ]
+    },
+    {
+        for: "workbench",
+        qty: 1,
+        type: "ordered",
+        recipie: [
+            ["log", "log"],
+            ["plank", "plank"]
+        ]
+    }
+];
+
 const OBJ_IMG = {};
 for (const o of Object.values(objects)) {
-    const img = new Image();
-    img.src = `./assets/objects/${o.sprite}.png`;
-    OBJ_IMG[o.sprite] = img;
+    for (const name of o.sprites) {
+        const img = new Image();
+        img.src = `./assets/objects/${name}.png`;
+        OBJ_IMG[name] = img;
+    }
 }
 
 const TILE_LOOKUP = Object.keys(blocks);
@@ -77,6 +127,8 @@ var player = {
         hotbar: Array.from({ 0: { type: "ironPickaxe", qty: 1 }, length: 8 }).map(e => e ? e : { type: "", qty: 0 }),
         backpack: Array.from({ length: 32 }).map(e => { return { type: "", qty: 0 } })
     },
+    crafting: Array.from({ length: 4 }, () => ({ type: "", qty: 0 })),
+    output: { type: "", qty: 0 },
     x: 0,
     y: 0
 };
@@ -208,6 +260,7 @@ function generateObjects(chunk, surface) {
             if (surface[y][x] === tileToId("grass")) {
                 const forest = fbm(wx * 0.05 + 8000, wy * 0.05 + 8000, 3);
                 if (forest > 0.1 && hash2(wx, wy) < 0.35) o = "tree";
+                else if (hash2(wx + 5000, wy + 5000) < (forest > 0 ? 0.05 : 0.015)) o = "bush";
             }
             row.push(o);
         }
@@ -326,7 +379,8 @@ const IMAGES_TO_LOAD = {
     break2: "./assets/break2.png",
     break3: "./assets/break3.png",
     break4: "./assets/break4.png",
-    hotbarMenu: "./assets/hotbarMenu.png"
+    hotbarMenu: "./assets/hotbarMenu.png",
+    arrow: "./assets/arrow.png"
 };
 
 const IMAGES = {};
@@ -341,9 +395,10 @@ function addToInventory(type, qty = 1) {
     const def = items[type];
     if (!def) return qty;
     const inv = player.inventory;
+    const slots = [...inv.hotbar, ...inv.backpack];
 
     if (def.stackable) {
-        for (const s of [...inv.hotbar, ...inv.backpack]) {
+        for (const s of slots) {
             if (s.type === type && s.qty < def.maxStack) {
                 const n = Math.min(qty, def.maxStack - s.qty);
                 s.qty += n;
@@ -353,7 +408,7 @@ function addToInventory(type, qty = 1) {
         }
     }
 
-    for (const s of inv.backpack) {
+    for (const s of slots) {
         if (s.type) continue;
         const n = def.stackable ? Math.min(qty, def.maxStack) : 1;
         s.type = type;
@@ -379,6 +434,10 @@ var keysDown = {};
 var mouseX = 0, mouseY = 0;
 var inventoryOpen = false;
 
+var draggingItem = false;
+var draggingType = null;
+var draggingQty = 0;
+
 function computeLayout() {
     const PAD_RATIO = 0.15;
     const MARGIN = 10;
@@ -403,10 +462,20 @@ function computeLayout() {
     const invX = Math.round(width / 2 - invW / 2);
     const invY = hotbarY - invH - MARGIN;
 
+    const playerH = (cell + pad) * 2 + pad;
+    const playerX = invX;
+    const playerY = invY - playerH - MARGIN;
+
+    const step = cell + pad;
+    const craftGrid = { x: playerX + step * 4.5, y: playerY };
+    const craftOut  = { x: playerX + step * 7,   y: playerY + step * 0.5 };
+
     Object.assign(UI, {
         cell, pad,
         hotbar: { x: hotbarX, y: hotbarY, w: hotbarW, h: hotbarH },
-        inv: { x: invX, y: invY, w: invW, h: invH }
+        inv: { x: invX, y: invY, w: invW, h: invH },
+        player: { x: playerX, y: playerY, w: invW, h: playerH },
+        craftGrid, craftOut
     });
 }
 
@@ -463,6 +532,28 @@ function drawHotbar() {
 
 function drawInventory() {
     ctx.save();
+    drawPanel(UI.player);
+
+    for (let i = 0; i < 4; i++) {
+        const r = slotRect(UI.craftGrid, i, 2);
+        drawSlot(r, false);
+        drawItem(player.crafting[i], r);
+    }
+
+    const out = slotRect(UI.craftOut, 0, 1);
+    drawSlot(out, false);
+    drawItem(player.output, out);
+
+    const arrow = IMAGES.arrow;
+    if (arrow.complete && arrow.naturalWidth > 0) {
+        const gridRight = UI.craftGrid.x + 2 * (UI.cell + UI.pad);
+        const cx = (gridRight + out.x) / 2;
+        const cy = out.y + UI.cell / 2;
+        const aw = UI.cell * 0.5;
+        const ah = aw * arrow.naturalHeight / arrow.naturalWidth;
+        ctx.drawImage(arrow, Math.round(cx - aw / 2), Math.round(cy - ah / 2), aw, ah);
+    }
+
     drawPanel(UI.inv);
     for (let i = 0; i < 32; i++) {
         const r = slotRect(UI.inv, i, 8);
@@ -591,6 +682,16 @@ function drawPlayer() {
     ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
 }
 
+function rollDrops(drops) {
+    if (!drops) return;
+    if (typeof drops === "string") drops = [{ item: drops }];
+    for (const d of drops) {
+        if (Math.random() >= (d.chance ?? 1)) continue;
+        const min = d.min ?? 1, max = d.max ?? min;
+        addToInventory(d.item, min + Math.floor(Math.random() * (max - min + 1)));
+    }
+}
+
 function drawWorld() {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
@@ -635,15 +736,20 @@ function drawWorld() {
             const o = getObject(tx, ty);
             if (!o) continue;
             const d = objects[o];
-            const img = OBJ_IMG[d.sprite];
-            if (!img || !img.complete || img.naturalWidth === 0) continue;
-            const sx = Math.round(tx * TILE_SIZE - camX);
-            const sy = Math.round((ty + 1) * TILE_SIZE - camY - TILE_SIZE * d.spriteH);
-            ctx.drawImage(img, sx, sy, TILE_SIZE, TILE_SIZE * d.spriteH);
+            const w = d.w ?? 1, rows = d.sprites.length / w;
+            d.sprites.forEach((name, i) => {
+                const img = OBJ_IMG[name];
+                if (!img || !img.complete || img.naturalWidth === 0) return;
+                const c = i % w, r = Math.floor(i / w);
+                ctx.drawImage(img,
+                    Math.round((tx + c) * TILE_SIZE - camX),
+                    Math.round((ty + 1 - rows + r) * TILE_SIZE - camY),
+                    TILE_SIZE, TILE_SIZE);
+            });
 
             if (miningTile && miningCoords.x === tx && miningCoords.y === ty) {
                 const f = Math.min(Math.floor(miningProgress() * MINING_STAGES), MINING_STAGES - 1);
-                ctx.drawImage(IMAGES["break" + f], sx, Math.round(ty * TILE_SIZE - camY), TILE_SIZE, TILE_SIZE);
+                ctx.drawImage(IMAGES["break" + f], Math.round(tx * TILE_SIZE - camX), Math.round(ty * TILE_SIZE - camY), TILE_SIZE, TILE_SIZE);
             }
         }
     }
@@ -655,21 +761,20 @@ function drawWorld() {
 function mineTile(tx, ty) {
     const o = getObject(tx, ty);
     if (o) {
-        const d = objects[o];
-        addToInventory(d.drops, d.amount[0] + Math.floor(Math.random() * (d.amount[1] - d.amount[0] + 1)));
+        rollDrops(objects[o].drops);
         setObject(tx, ty, null);
         return;
     }
-    
+
     const c = getChunkAt(tx, ty);
     if (!c) return;
     const { x, y } = localIndex(tx, ty);
 
     if (c.surface[y][x] !== -1) {
-        addToInventory(blocks[idToTile(c.surface[y][x])].drops, 1);
+        rollDrops(blocks[idToTile(c.surface[y][x])].drops);
         c.surface[y][x] = -1;
     } else if (c.under[y][x] !== CAVE) {
-        addToInventory(blocks[idToTile(c.under[y][x])].drops, 1);
+        rollDrops(blocks[idToTile(c.under[y][x])].drops);
         c.under[y][x] = CAVE;
     }
 }
@@ -677,6 +782,10 @@ function mineTile(tx, ty) {
 function drawUI() {
     drawHotbar();
     if (inventoryOpen) drawInventory();
+    if (cursor.type) {
+        const c = UI.cell;
+        drawItem(cursor, { x: mouseX - c / 2, y: mouseY - c / 2, w: c, h: c });
+    }
 }
 
 function collides(px, py, x, y, w, h) {
@@ -688,9 +797,126 @@ let lastTime = performance.now();
 let mouseDown = false;
 
 function overUI(px, py) {
-    const h = UI.hotbar, v = UI.inv;
+    const h = UI.hotbar, v = UI.inv, p = UI.player;
     return collides(px, py, h.x, h.y, h.w, h.h) ||
-        (inventoryOpen && collides(px, py, v.x, v.y, v.w, v.h));
+        (inventoryOpen && (collides(px, py, v.x, v.y, v.w, v.h) ||
+                           collides(px, py, p.x, p.y, p.w, p.h)));
+}
+
+const cursor = { type: "", qty: 0 };
+
+function slotAt(px, py) {
+    for (let i = 0; i < hotbarItemSlots; i++) {
+        const r = slotRect(UI.hotbar, i, hotbarSlots);
+        if (collides(px, py, r.x, r.y, r.w, r.h)) return player.inventory.hotbar[i];
+    }
+    if (inventoryOpen) {
+        for (let i = 0; i < 32; i++) {
+            const r = slotRect(UI.inv, i, 8);
+            if (collides(px, py, r.x, r.y, r.w, r.h)) return player.inventory.backpack[i];
+        }
+        for (let i = 0; i < 4; i++) {
+            const r = slotRect(UI.craftGrid, i, 2);
+            if (collides(px, py, r.x, r.y, r.w, r.h)) return player.crafting[i];
+        }
+        const o = slotRect(UI.craftOut, 0, 1);
+        if (collides(px, py, o.x, o.y, o.w, o.h)) return player.output;
+    }
+    return null;
+}
+
+function matchRecipe(ing) {
+    for (var i of recipies.filter(e => e.type == "ordered")) {
+        if (i.recipie.flat().every((val, index) => val === ing[index])) {
+            return {
+                type: i.for,
+                qty: i.qty
+            }
+        }
+    }
+
+    for (var i of recipies.filter(e => e.type == "noOrder" || !e.type)) {
+        var invalid = false;
+        for (var [type, count] of Object.entries[i.ingredients]) {
+            if (invalid) break;
+
+            if (ing.count(type) == count) {
+                invalid = true;
+                continue;
+            }
+        }
+        if (invalid) continue;
+
+        return {
+            type: i.for,
+            qty: i.qty
+        }
+    }
+
+    return null;
+}
+
+function clickSlot(s, right) {
+    if (s === player.output) {
+        if (!cursor.type && s.type) {
+            cursor.type = s.type; cursor.qty = s.qty;
+            s.type = ""; s.qty = 0;
+        }
+        return;
+    }
+
+    const def = cursor.type ? items[cursor.type] : null;
+
+    if (!cursor.type) {
+        if (!s.type) return;
+        const n = right && s.qty > 1 ? Math.ceil(s.qty / 2) : s.qty;
+        cursor.type = s.type; cursor.qty = n;
+        s.qty -= n;
+        if (s.qty <= 0) { s.type = ""; s.qty = 0; }
+    } else if (!s.type) {
+        const n = right ? 1 : cursor.qty;
+        s.type = cursor.type; s.qty = n;
+        cursor.qty -= n;
+    } else if (s.type === cursor.type && def.stackable) {
+        const n = Math.min(right ? 1 : cursor.qty, def.maxStack - s.qty);
+        s.qty += n; cursor.qty -= n;
+    } else if (!right) {
+        [s.type, cursor.type] = [cursor.type, s.type];
+        [s.qty, cursor.qty] = [cursor.qty, s.qty];
+    }
+
+    if (cursor.qty <= 0) { cursor.type = ""; cursor.qty = 0; }
+
+    if (player.crafting.includes(s)) {
+        console.log("CRAFTING");
+        var r = matchRecipe(player.crafting);
+        if (r) {
+            // for (var i of player.crafting) {
+            //     console.log(i)
+            //     if (i.qty > 0) {
+            //         i.qty--;
+            //         if (i.qty <= 0) {
+            //             i.qty = 0;
+            //         }
+            //     }
+            // }
+
+            player.output.type = r.type;
+            player.output.qty = r.qty;
+        } else {
+            player.output.type = "";
+            player.output.qty = 0;
+        }
+    }
+}
+
+function closeInventory() {
+    inventoryOpen = false;
+    for (const s of [cursor, ...player.crafting]) {
+        if (!s.type) continue;
+        s.qty = addToInventory(s.type, s.qty);
+        if (s.qty <= 0) { s.type = ""; s.qty = 0; }
+    }
 }
 
 function tick(now) {
@@ -735,9 +961,9 @@ function tick(now) {
 window.addEventListener("keydown", (event) => {
     keysDown[event.code] = true;
     if (event.code === "KeyE" && !event.repeat) {
-        inventoryOpen = !inventoryOpen;
+        inventoryOpen ? closeInventory() : (inventoryOpen = true)
     } else if (event.code === "Escape" && !event.repeat) {
-        inventoryOpen = false;
+        closeInventory();
     }
 });
 
@@ -750,15 +976,25 @@ window.addEventListener("mousemove", (event) => {
     mouseY = event.clientY;
 });
 
+window.addEventListener("contextmenu", e => e.preventDefault());
+
 window.addEventListener("mousedown", (event) => {
     mouseX = event.clientX;
     mouseY = event.clientY;
+
     const b = slotRect(UI.hotbar, hotbarSlots - 1, hotbarSlots);
     if (collides(mouseX, mouseY, b.x, b.y, b.w, b.h)) {
-        inventoryOpen = !inventoryOpen;
-    } else {
-        mouseDown = true;
+        inventoryOpen ? closeInventory() : (inventoryOpen = true);
+        return;
     }
+
+    if (inventoryOpen && overUI(mouseX, mouseY)) {
+        const s = slotAt(mouseX, mouseY);
+        if (s) clickSlot(s, event.button === 2);
+        return;
+    }
+
+    if (event.button === 0) mouseDown = true;
 });
 
 window.addEventListener("mouseup", () => {
