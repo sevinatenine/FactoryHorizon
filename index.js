@@ -124,6 +124,17 @@ const recipies = [
     }
 ];
 
+const toolRecipes = [];
+for (const m of ["iron", "copper", "gold"]) {
+    const ing = m + "Ingot";
+    toolRecipes.push(
+        { for: m + "Pickaxe", qty: 1, type: "ordered", recipie: [
+            [ing, ing, ing], ["", "stick", ""], ["", "stick", ""]] },
+        { for: m + "Shovel", qty: 1, type: "ordered", recipie: [
+            ["", ing, ""], ["", "stick", ""], ["", "stick", ""]] },
+    );
+}
+
 const recipies3x3 = [
     ...recipies.filter(r => r.type !== "ordered"),
     {
@@ -133,11 +144,7 @@ const recipies3x3 = [
             ["plank", "plank", "plank"]
         ]
     },
-    { for: "ironPickaxe", qty: 1, type: "ordered", recipie: [
-        ["ironIngot","ironIngot","ironIngot"],
-        ["","stick",""],
-        ["","stick",""]
-    ]},
+    ...toolRecipes,
     { for: "smelter", qty: 1, type: "ordered", recipie: [
         ["cobblestone","cobblestone","cobblestone"],
         ["cobblestone","","cobblestone"],
