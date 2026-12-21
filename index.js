@@ -15,10 +15,14 @@ var items = {
     copperShovel: { name: "Copper Shovel", stackable: false, tool: { type: "shovel", speed: 1.5, tier: 1 } },
     goldShovel: { name: "Gold Shovel", stackable: false, tool: { type: "shovel", speed: 3, tier: 1 } },
     dirt: { name: "Dirt", stackable: true, maxStack: 99 },
-    gravel: { name: "Gravel", stackable: true, maxStack: 99 },
-    clay: { name: "Clay", stackable: true, maxStack: 99 },
+    dirtBlock: { name: "Dirt Block", stackable: true, maxStack: 99, place: "dirt" },
+    gravel: { name: "Gravel", stackable: true, maxStack: 99, place: "gravel" },
+    gravelBlock: { name: "Gravel Block", stackable: true, maxStack: 99, place: "gravel" },
+    sand: { name: "Sand", stackable: true, maxStack: 99, place: "sand" },
+    sandBlock: { name: "Sand Block", stackable: true, maxStack: 99, place: "sand" },
+    clay: { name: "Clay", stackable: true, maxStack: 99, place: "clay" },
+    clayBlock: { name: "Clay Block", stackable: true, maxStack: 99, place: "clay" },
     stone: { name: "Stone", stackable: true, maxStack: 99 },
-    sand: { name: "Sand", stackable: true, maxStack: 99 },
     ironOre: { name: "Iron Ore", stackable: true, maxStack: 99 },
     copperOre: { name: "Copper Ore", stackable: true, maxStack: 99 },
     coal: { name: "Coal", stackable: true, maxStack: 99 },
@@ -27,9 +31,19 @@ var items = {
     leadOre: { name: "Lead Ore", stackable: true, maxStack: 99 },
     log: { name: "Log", stackable: true, maxStack: 99 },
     stick: { name: "Stick", stackable: true, maxStack: 99 },
-    workbench: { name: "Workbench", stackable: true, maxStack: 99 },
+    workbench: { name: "Workbench", stackable: true, maxStack: 99, placeObject: "workbench" },
+    chest: { name: "Chest", stackable: true, maxStack: 99, placeObject: "chest" },
+    smelter: { name: "Smelter", stackable: true, maxStack: 99, placeObject: "smelter" },
+    kiln: { name: "Kiln", stackable: true, maxStack: 99 },
     berry: { name: "Berry", stackable: true, maxStack: 99 },
-    plank: { name: "Plank", stackable: true, maxStack: 99 }
+    plank: { name: "Plank", stackable: true, maxStack: 99 },
+    cobblestone: { name: "Cobblestone", stackable: true, maxStack: 99, placeObject: "cobblestone" },
+    plankBlock: { name: "Plank Block", stackable: true, maxStack: 99, placeObject: "plankBlock" },
+    ironIngot:   { name: "Iron Ingot",   stackable: true, maxStack: 99 },
+    copperIngot: { name: "Copper Ingot", stackable: true, maxStack: 99 },
+    tinIngot:    { name: "Tin Ingot",    stackable: true, maxStack: 99 },
+    leadIngot:   { name: "Lead Ingot",   stackable: true, maxStack: 99 },
+    goldIngot:   { name: "Gold Ingot",   stackable: true, maxStack: 99 },
 };
 
 var blocks = {
@@ -52,13 +66,6 @@ var blocks = {
     oil: { name: "Oil", layer: "surface", drops: null, time: 0, mineable: false, walkable: false },
 };
 
-var buildings = {
-    workbench: { name: "Workbench", w: 2, h: 1, sprites: ["workbenchLeft", "workbenchRight"], tags: ["pickaxe"] },
-    smelter: { name: "Smelter", w: 1, h: 1, sprites: ["smelter"], tags: ["pickaxe"] },
-    kiln: { name: "Kiln", w: 1, h: 1, sprites: ["kiln"], tags: ["pickaxe"] },
-    chest: { name: "Chest", w: 1, h: 1, sprites: ["chest"], slots: 16, tags: ["pickaxe"] }
-};
-
 var objects = {
     tree: {
         name: "Tree", time: 1.5, tags: ["axe"], solid: true,
@@ -73,31 +80,39 @@ var objects = {
     workbench: {
         name: "Workbench", time: 1, tags: ["axe"], solid: true,
         w: 2, sprites: ["workbenchLeft", "workbenchRight"],
-        drops: "workbench"
-    }
+        drops: "workbench", ui: "workbench", slots: 10
+    },
+    chest: {
+        name: "Chest", time: 1, tags: ["axe"], solid: true,
+        sprites: ["chest"], drops: "chest", ui: "chest", slots: 16
+    },
+    cobblestone: {
+        name: "Cobblestone", time: 0.75, tags: ["pickaxe"], solid: true,
+        sprites: ["cobblestone"],
+        drops: "cobblestone"
+    },
+    plankBlock: {
+        name: "Plank Block", time: 0.75, tags: ["pickaxe"], solid: true,
+        sprites: ["plankBlock"],
+        drops: "plankBlock"
+    },
+    smelter: {
+        name: "Smelter", time: 1, tags: ["pickaxe"], solid: true,
+        sprites: ["smelter"], drops: "smelter", ui: "smelter", slots: 3
+    },
 };
 
 const recipies = [
-    {
-        for: "plank",
-        qty: 2,
-        type: "noOrder",
-        ingredients: [
-            {
-                "log": 1
-            }
-        ]
-    },
-    {
-        for: "stick",
-        qty: 4,
-        type: "noOrder",
-        ingredients: [
-            {
-                "plank": 1
-            }
-        ]
-    },
+    { for: "plank", qty: 2, type: "noOrder", ingredients: { log: 1 } },
+    { for: "gravel", qty: 3, type: "noOrder", ingredients: { dirt: 1, stone: 1, sand: 1 } },
+    { for: "stick", qty: 4, type: "noOrder", ingredients: { plank: 1 } },
+    { for: "cobblestone", qty: 4, type: "noOrder", ingredients: { stone: 4 } },
+    { for: "plankBlock", qty: 1, type: "noOrder", ingredients: { plank: 4 } },
+    { for: "plank", qty: 4, type: "noOrder", ingredients: { plankBlock: 1 } },
+    { for: "dirtBlock", qty: 4, type: "noOrder", ingredients: { dirt: 4 } },
+    { for: "sandBlock", qty: 4, type: "noOrder", ingredients: { sand: 4 } },
+    { for: "clayBlock", qty: 4, type: "noOrder", ingredients: { clay: 4 } },
+    { for: "gravelBlock", qty: 4, type: "noOrder", ingredients: { gravel: 4 } },
     {
         for: "workbench",
         qty: 1,
@@ -108,6 +123,92 @@ const recipies = [
         ]
     }
 ];
+
+const recipies3x3 = [
+    ...recipies.filter(r => r.type !== "ordered"),
+    {
+        for: "chest", qty: 1, type: "ordered", recipie: [
+            ["plank", "plank", "plank"],
+            ["plank", "", "plank"],
+            ["plank", "plank", "plank"]
+        ]
+    },
+    { for: "ironPickaxe", qty: 1, type: "ordered", recipie: [
+        ["ironIngot","ironIngot","ironIngot"],
+        ["","stick",""],
+        ["","stick",""]
+    ]},
+    { for: "smelter", qty: 1, type: "ordered", recipie: [
+        ["cobblestone","cobblestone","cobblestone"],
+        ["cobblestone","","cobblestone"],
+        ["cobblestone","cobblestone","cobblestone"]
+    ]},
+
+];
+
+const smelting = {
+    ironOre:   { out: "ironIngot",   time: 4 },
+    copperOre: { out: "copperIngot", time: 3 },
+    tinOre:    { out: "tinIngot",    time: 3 },
+    leadOre:   { out: "leadIngot",   time: 3 },
+    goldOre:   { out: "goldIngot",   time: 5 },
+};
+
+const fuels = { coal: 40, log: 12, plank: 6, stick: 3 };
+
+const BLOCK_UI = {
+    chest: {
+        rows: 2,
+        slots(b, panel) {
+            return getBlockData(b.x, b.y).slots.map((slot, i) => ({ slot, rect: slotRect(panel, i, 8) }));
+        }
+    },
+    workbench: {
+        rows: 3,
+        slots(b, panel) {
+            const d = getBlockData(b.x, b.y).slots;
+            const step = UI.cell + UI.pad;
+            const grid = { x: panel.x + step * 1.5, y: panel.y };
+            const out = { x: panel.x + step * 6, y: panel.y + step };
+            const list = [];
+            for (let i = 0; i < 9; i++) list.push({ slot: d[i], rect: slotRect(grid, i, 3) });
+            list.push({ slot: d[9], rect: slotRect(out, 0, 1), output: true });
+            return list;
+        }
+    },
+    smelter: {
+        rows: 2,
+        slots(b, panel) {
+            const d = getBlockData(b.x, b.y).slots;
+            const step = UI.cell + UI.pad;
+            const at = (dx, dy) => slotRect({ x: panel.x + step * dx, y: panel.y + step * dy }, 0, 1);
+            return [
+                { slot: d[0], rect: at(2, 0) },
+                { slot: d[1], rect: at(2, 1) },
+                { slot: d[2], rect: at(5, 0.5) },
+            ];
+        },
+        drawExtra(b, panel) {
+            const d = getBlockData(b.x, b.y);
+            const step = UI.cell + UI.pad;
+            const rec = d.slots[0].type && smelting[d.slots[0].type];
+            const frac = rec ? Math.min(d.progress / rec.time, 1) : 0;
+            const bx = panel.x + step * 3.4, by = panel.y + step * 0.5 + UI.pad + UI.cell / 2 - 4;
+            ctx.fillStyle = "#222"; ctx.fillRect(bx, by, step * 1.2, 8);
+            ctx.fillStyle = "#fff"; ctx.fillRect(bx, by, step * 1.2 * frac, 8);
+            const fb = d.burnMax ? Math.max(d.burn / d.burnMax, 0) : 0;
+            ctx.fillStyle = "#222"; ctx.fillRect(panel.x + step * 3.2, panel.y + step + UI.pad, 6, UI.cell);
+            ctx.fillStyle = "#f80"; ctx.fillRect(panel.x + step * 3.2, panel.y + step + UI.pad + UI.cell * (1 - fb), 6, UI.cell * fb);
+        }
+    },
+};
+
+function blockLayout() {
+    if (!openBlock) return null;
+    const def = BLOCK_UI[openBlock.type];
+    const panel = blockPanelRect(def.rows);
+    return { panel, slots: def.slots(openBlock, panel) };
+}
 
 const OBJ_IMG = {};
 for (const o of Object.values(objects)) {
@@ -128,7 +229,7 @@ var player = {
         backpack: Array.from({ length: 32 }).map(e => { return { type: "", qty: 0 } })
     },
     crafting: Array.from({ length: 4 }, () => ({ type: "", qty: 0 })),
-    output: { type: "", qty: 0 },
+    output: { type: "", qty: 0, output: true },
     x: 0,
     y: 0
 };
@@ -218,17 +319,93 @@ function getPointsInCircle(cx, cy, r) {
     return points;
 }
 
-function getObject(tx, ty) {
+function rawObject(tx, ty) {
     const c = getChunkAt(tx, ty);
     if (!c) return null;
     const { x, y } = localIndex(tx, ty);
     return c.objects[y][x];
 }
+
+function getObject(tx, ty) {
+    const v = rawObject(tx, ty);
+    return v && typeof v === "object" ? rawObject(v.x, v.y) : v;
+}
+
+function getAnchor(tx, ty) {
+    const v = rawObject(tx, ty);
+    if (!v) return null;
+    return typeof v === "object" ? { x: v.x, y: v.y } : { x: tx, y: ty };
+}
+
+function addObject(tx, ty, name) {
+    const w = objects[name].w ?? 1;
+    setObject(tx, ty, name);
+    for (let i = 1; i < w; i++) setObject(tx + i, ty, { x: tx, y: ty });
+}
+
+function removeObject(ax, ay) {
+    const name = getObject(ax, ay);
+    const c = getChunkAt(ax, ay);
+    const k = `${ax},${ay}`;
+    const data = c.blockData.get(k);
+    if (data) {
+        for (const s of data.slots) {
+            if (s.type && !s.output) addToInventory(s.type, s.qty);
+        }
+        c.blockData.delete(k);
+    }
+    const w = objects[name].w ?? 1;
+    for (let i = 0; i < w; i++) setObject(ax + i, ay, null);
+}
+
+function resolveTarget(tx, ty) {
+    return getAnchor(tx, ty) ?? { x: tx, y: ty };
+}
+
 function setObject(tx, ty, v) {
     const c = getChunkAt(tx, ty);
     if (!c) return;
     const { x, y } = localIndex(tx, ty);
     c.objects[y][x] = v;
+}
+
+function canPlace(tx, ty) {
+    const s = player.inventory.hotbar[selectedSlot];
+    if (!s || !s.type) return false;
+    const def = items[s.type];
+    if (!def.place && !def.placeObject) return false;
+
+    const c = getChunkAt(tx, ty);
+    if (!c || getObject(tx, ty)) return false;
+    if (Math.hypot(tx + 0.5 - player.x, ty + 0.5 - player.y) > PLAYER_REACH) return false;
+
+    const { x, y } = localIndex(tx, ty);
+    const top = c.surface[y][x];
+    if (def.placeObject) {
+        const w = objects[def.placeObject].w ?? 1;
+        for (let i = 0; i < w; i++) {
+            const cc = getChunkAt(tx + i, ty);
+            if (!cc || getObject(tx + i, ty)) return false;
+            const l = localIndex(tx + i, ty);
+            const t = cc.surface[l.y][l.x];
+            if (t !== -1 && blocks[idToTile(t)].mineable === false) return false;
+        }
+        return true;
+    }
+    return top === -1;
+}
+
+function placeTile(tx, ty) {
+    if (!canPlace(tx, ty)) return;
+    const s = player.inventory.hotbar[selectedSlot];
+    const def = items[s.type];
+    if (def.placeObject) addObject(tx, ty, def.placeObject);
+    else {
+        const c = getChunkAt(tx, ty);
+        const { x, y } = localIndex(tx, ty);
+        c.surface[y][x] = tileToId(def.place);
+    }
+    if (--s.qty <= 0) { s.type = ""; s.qty = 0; }
 }
 
 function fbm(x, y, octaves = 4, lacunarity = 2, gain = 0.5) {
@@ -270,12 +447,12 @@ function generateObjects(chunk, surface) {
 }
 
 const ORES = [
-    { tile: "goldVein",   off: 10000, thr: 0.34 },
-    { tile: "leadVein",   off: 12000, thr: 0.30 },
-    { tile: "tinVein",    off: 14000, thr: 0.30 },
+    { tile: "goldVein", off: 10000, thr: 0.34 },
+    { tile: "leadVein", off: 12000, thr: 0.30 },
+    { tile: "tinVein", off: 14000, thr: 0.30 },
     { tile: "copperVein", off: 16000, thr: 0.27 },
-    { tile: "ironVein",   off: 18000, thr: 0.27 },
-    { tile: "coalVein",   off: 20000, thr: 0.25 },
+    { tile: "ironVein", off: 18000, thr: 0.27 },
+    { tile: "coalVein", off: 20000, thr: 0.25 },
 ];
 
 function underTile(wx, wy) {
@@ -341,7 +518,8 @@ function processChunks(playerX, playerY) {
                 generated: true,
                 surface: surfaceGrid,
                 under: underGrid,
-                objects: generateObjects(i, surfaceGrid)
+                objects: generateObjects(i, surfaceGrid),
+                blockData: new Map()
             });
         }
     }
@@ -380,7 +558,11 @@ const IMAGES_TO_LOAD = {
     break3: "./assets/break3.png",
     break4: "./assets/break4.png",
     hotbarMenu: "./assets/hotbarMenu.png",
-    arrow: "./assets/arrow.png"
+    arrow: "./assets/arrow.png",
+    boxing: "./assets/boxing.png",
+    crossOut: "./assets/crossOut.png",
+    checkMark: "./assets/checkMark.png"
+
 };
 
 const IMAGES = {};
@@ -438,6 +620,30 @@ var draggingItem = false;
 var draggingType = null;
 var draggingQty = 0;
 
+var openBlock = null;
+
+function getBlockData(tx, ty) {
+    const c = getChunkAt(tx, ty);
+    const k = `${tx},${ty}`;
+    if (!c.blockData.has(k)) {
+        const def = objects[getObject(tx, ty)];
+        const slots = Array.from({ length: def.slots ?? 0 }, () => ({ type: "", qty: 0 }));
+        if (def.ui === "workbench") slots[9].output = true;
+        if (def.ui === "smelter") {
+            slots[0].accepts = t => !!smelting[t];
+            slots[1].accepts = t => !!fuels[t];
+            slots[2].takeOnly = true;
+        }
+        c.blockData.set(k, { slots, smelter: def.ui === "smelter", burn: 0, burnMax: 0, progress: 0 });
+    }
+    return c.blockData.get(k);
+}
+
+function blockPanelRect(rows) {
+    const h = (UI.cell + UI.pad) * rows + UI.pad;
+    return { x: UI.inv.x, y: UI.inv.y - 10 - h, w: UI.inv.w, h };
+}
+
 function computeLayout() {
     const PAD_RATIO = 0.15;
     const MARGIN = 10;
@@ -468,14 +674,26 @@ function computeLayout() {
 
     const step = cell + pad;
     const craftGrid = { x: playerX + step * 4.5, y: playerY };
-    const craftOut  = { x: playerX + step * 7,   y: playerY + step * 0.5 };
+    const craftOut = { x: playerX + step * 7, y: playerY + step * 0.5 };
+
+    const iconCount = 6;
+    const iconSize = 32;
+    const iconPad = 8;
+
+    const infoW = iconPad + (iconSize + iconPad) * iconCount;
+    const infoH = 150;
+    const infoX = width - infoW - MARGIN;
+    const infoY = height - infoH - MARGIN;
 
     Object.assign(UI, {
         cell, pad,
         hotbar: { x: hotbarX, y: hotbarY, w: hotbarW, h: hotbarH },
         inv: { x: invX, y: invY, w: invW, h: invH },
         player: { x: playerX, y: playerY, w: invW, h: playerH },
-        craftGrid, craftOut
+        craftGrid, craftOut,
+        info: { x: infoX, y: infoY, w: infoW, h: infoH },
+        iconPad,
+        iconSize
     });
 }
 
@@ -532,26 +750,29 @@ function drawHotbar() {
 
 function drawInventory() {
     ctx.save();
-    drawPanel(UI.player);
 
-    for (let i = 0; i < 4; i++) {
-        const r = slotRect(UI.craftGrid, i, 2);
-        drawSlot(r, false);
-        drawItem(player.crafting[i], r);
-    }
+    if (!openBlock) {
+        drawPanel(UI.player);
 
-    const out = slotRect(UI.craftOut, 0, 1);
-    drawSlot(out, false);
-    drawItem(player.output, out);
+        for (let i = 0; i < 4; i++) {
+            const r = slotRect(UI.craftGrid, i, 2);
+            drawSlot(r, false);
+            drawItem(player.crafting[i], r);
+        }
 
-    const arrow = IMAGES.arrow;
-    if (arrow.complete && arrow.naturalWidth > 0) {
-        const gridRight = UI.craftGrid.x + 2 * (UI.cell + UI.pad);
-        const cx = (gridRight + out.x) / 2;
-        const cy = out.y + UI.cell / 2;
-        const aw = UI.cell * 0.5;
-        const ah = aw * arrow.naturalHeight / arrow.naturalWidth;
-        ctx.drawImage(arrow, Math.round(cx - aw / 2), Math.round(cy - ah / 2), aw, ah);
+        const out = slotRect(UI.craftOut, 0, 1);
+        drawSlot(out, false);
+        drawItem(player.output, out);
+
+        const arrow = IMAGES.arrow;
+        if (arrow.complete && arrow.naturalWidth > 0) {
+            const gridRight = UI.craftGrid.x + 2 * (UI.cell + UI.pad);
+            const cx = (gridRight + out.x) / 2;
+            const cy = out.y + UI.cell / 2;
+            const aw = UI.cell * 0.5;
+            const ah = aw * arrow.naturalHeight / arrow.naturalWidth;
+            ctx.drawImage(arrow, Math.round(cx - aw / 2), Math.round(cy - ah / 2), aw, ah);
+        }
     }
 
     drawPanel(UI.inv);
@@ -600,6 +821,36 @@ function updateCamera(dt) {
     camera.y += (player.y - camera.y) * t;
 }
 
+function updateSmelters(dt) {
+    for (const c of chunks.values()) {
+        for (const d of c.blockData.values()) {
+            if (!d.smelter) continue;
+            const [inp, fuel, out] = d.slots;
+            const rec = inp.type ? smelting[inp.type] : null;
+            if (d.cur !== inp.type) { d.cur = inp.type; d.progress = 0; }
+            const roomOut = rec && (!out.type || (out.type === rec.out && out.qty < items[rec.out].maxStack));
+
+            if (d.burn <= 0 && roomOut && fuel.type && fuels[fuel.type]) {
+                d.burn = d.burnMax = fuels[fuel.type];
+                if (--fuel.qty <= 0) { fuel.type = ""; fuel.qty = 0; }
+            }
+
+            if (d.burn > 0) {
+                d.burn -= dt;
+                if (roomOut) {
+                    d.progress += dt;
+                    if (d.progress >= rec.time) {
+                        d.progress = 0;
+                        if (--inp.qty <= 0) { inp.type = ""; inp.qty = 0; }
+                        out.type = rec.out;
+                        out.qty += 1;
+                    }
+                } else d.progress = 0;
+            } else d.progress = 0;
+        }
+    }
+}
+
 let camX = 0, camY = 0;
 
 var miningTile = false;
@@ -636,7 +887,7 @@ function updateMining(dt) {
 
 function canMine(tx, ty) {
     const id = getTile(tx, ty);
-    if (id < 0 || id === CAVE) return false;
+    if (id < 0) return false;
     const b = targetDef(tx, ty);
     if (!b || b.mineable === false) return false;
 
@@ -649,6 +900,21 @@ function canMine(tx, ty) {
 
 const INSET = 0.15;
 
+function drawImageFit(img, x, y, w, h) {
+    const s = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    ctx.drawImage(img, Math.round(x + (w - dw) / 2), Math.round(y + (h - dh) / 2), dw, dh);
+}
+
+function overUI(px, py) {
+    const h = UI.hotbar, v = UI.inv, p = UI.player;
+    const L = blockLayout();
+    return collides(px, py, h.x, h.y, h.w, h.h) ||
+        (inventoryOpen && (collides(px, py, v.x, v.y, v.w, v.h) ||
+            (L ? collides(px, py, L.panel.x, L.panel.y, L.panel.w, L.panel.h)
+                : collides(px, py, p.x, p.y, p.w, p.h))));
+}
+
 function drawItem(stack, r) {
     if (!stack || !stack.type) return;
     const img = ITEM_IMG[stack.type];
@@ -659,7 +925,7 @@ function drawItem(stack, r) {
         const iy = r.y + r.h * INSET;
         const iw = r.w * (1 - INSET * 2);
         const ih = r.h * (1 - INSET * 2);
-        ctx.drawImage(img, ix, iy, iw, ih);
+        drawImageFit(img, ix, iy, iw, ih);
     } else {
         ctx.fillStyle = "#888";
         ctx.fillRect(r.x + r.w * 0.2, r.y + r.h * 0.2, r.w * 0.6, r.h * 0.6);
@@ -682,10 +948,14 @@ function drawPlayer() {
     ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
 }
 
+function normDrops(drops) {
+    if (!drops) return [];
+    if (typeof drops === "string") return [{ item: drops }];
+    return drops;
+}
+
 function rollDrops(drops) {
-    if (!drops) return;
-    if (typeof drops === "string") drops = [{ item: drops }];
-    for (const d of drops) {
+    for (const d of normDrops(drops)) {
         if (Math.random() >= (d.chance ?? 1)) continue;
         const min = d.min ?? 1, max = d.max ?? min;
         addToInventory(d.item, min + Math.floor(Math.random() * (max - min + 1)));
@@ -732,9 +1002,9 @@ function drawWorld() {
 
     for (let ty = y0; ty <= y1 + 2; ty++) {
         if (!playerDrawn && ty > playerRow) { drawPlayer(); playerDrawn = true; }
-        for (let tx = x0; tx <= x1; tx++) {
-            const o = getObject(tx, ty);
-            if (!o) continue;
+        for (let tx = x0 - 1; tx <= x1; tx++) {
+            const o = rawObject(tx, ty);
+            if (typeof o !== "string") continue;
             const d = objects[o];
             const w = d.w ?? 1, rows = d.sprites.length / w;
             d.sprites.forEach((name, i) => {
@@ -759,10 +1029,10 @@ function drawWorld() {
 }
 
 function mineTile(tx, ty) {
-    const o = getObject(tx, ty);
-    if (o) {
-        rollDrops(objects[o].drops);
-        setObject(tx, ty, null);
+    const a = getAnchor(tx, ty);
+    if (a) {
+        rollDrops(objects[getObject(a.x, a.y)].drops);
+        removeObject(a.x, a.y);
         return;
     }
 
@@ -779,13 +1049,110 @@ function mineTile(tx, ty) {
     }
 }
 
+function drawInfo() {
+    const p = UI.info;
+    drawPanel(p);
+
+    const tx = Math.floor((mouseX + camX) / TILE_SIZE);
+    const ty = Math.floor((mouseY + camY) / TILE_SIZE);
+    const def = overUI(mouseX, mouseY) ? null : targetDef(tx, ty);
+
+    ctx.save();
+    ctx.fillStyle = "white";
+    ctx.font = `${Math.round(UI.cell * 0.25)}px monospace`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(def ? def.name : "-", p.x + 8, p.y + 8);
+
+    if (def && def.mineable !== false) {
+        const need = def.tier ?? 0;
+        const works = t => t && def.tags && def.tags.includes(t.type) && t.tier >= need;
+
+        const list = [];
+        if (!need) list.push({ id: "hand", img: IMAGES.boxing });
+        for (const [key, it] of Object.entries(items)) {
+            if (works(it.tool)) list.push({ id: key, img: ITEM_IMG[key] });
+        }
+
+        const stack = player.inventory.hotbar[selectedSlot];
+        const heldId = stack && stack.type && items[stack.type].tool ? stack.type : "hand";
+
+        const entries = list.map(e => ({ ...e, mark: e.id === heldId ? IMAGES.checkMark : null }));
+
+        if (!list.some(e => e.id === heldId)) {
+            entries.unshift({
+                id: heldId,
+                img: heldId === "hand" ? IMAGES.boxing : ITEM_IMG[heldId],
+                mark: IMAGES.crossOut
+            });
+        }
+
+        ctx.imageSmoothingEnabled = false;
+        entries.forEach((e, i) => {
+            const x = p.x + UI.iconPad + (UI.iconSize + UI.iconPad) * i;
+            const y = p.y + 40;
+            if (e.img && e.img.complete && e.img.naturalWidth > 0) {
+                ctx.drawImage(e.img, x, y, UI.iconSize, UI.iconSize);
+            }
+            if (e.mark && e.mark.complete && e.mark.naturalWidth > 0) {
+                ctx.drawImage(e.mark, x, y, UI.iconSize, UI.iconSize);
+            }
+        });
+
+        const drops = normDrops(def.drops);
+        const rowY = p.y + 40 + UI.iconSize + 10;
+        ctx.font = `${Math.max(10, Math.round(UI.cell * 0.2))}px monospace`;
+        ctx.textBaseline = "top";
+
+        drops.forEach((d, i) => {
+            const x = p.x + UI.iconPad + (UI.iconSize + UI.iconPad) * i;
+            const img = ITEM_IMG[d.item];
+            if (img && img.complete && img.naturalWidth > 0) {
+                ctx.drawImage(img, x, rowY, UI.iconSize, UI.iconSize);
+            } else {
+                ctx.fillStyle = "#888";
+                ctx.fillRect(x + 6, rowY + 6, UI.iconSize - 12, UI.iconSize - 12);
+            }
+
+            const min = d.min ?? 1, max = d.max ?? min;
+            ctx.fillStyle = "white";
+            ctx.fillText(min === max ? `${min}` : `${min}-${max}`, x, rowY + UI.iconSize + 2);
+
+            if ((d.chance ?? 1) < 1) {
+                ctx.fillStyle = "#aaa";
+                ctx.fillText(`${Math.round(d.chance * 100)}%`, x, rowY + UI.iconSize + 2 + 14);
+            }
+        });
+    }
+    ctx.restore();
+}
+
+function drawBlockUI() {
+    const L = blockLayout();
+    if (!L) return;
+    drawPanel(L.panel);
+    for (const { slot, rect } of L.slots) {
+        drawSlot(rect, false);
+        drawItem(slot, rect);
+    }
+    const ex = BLOCK_UI[openBlock.type].drawExtra;
+    if (ex) ex(openBlock, L.panel);
+}
+
 function drawUI() {
     drawHotbar();
-    if (inventoryOpen) drawInventory();
+
+    if (inventoryOpen) {
+        drawInventory();
+        drawBlockUI();
+    }
+
     if (cursor.type) {
         const c = UI.cell;
         drawItem(cursor, { x: mouseX - c / 2, y: mouseY - c / 2, w: c, h: c });
     }
+
+    drawInfo();
 }
 
 function collides(px, py, x, y, w, h) {
@@ -795,13 +1162,6 @@ function collides(px, py, x, y, w, h) {
 let lastTime = performance.now();
 
 let mouseDown = false;
-
-function overUI(px, py) {
-    const h = UI.hotbar, v = UI.inv, p = UI.player;
-    return collides(px, py, h.x, h.y, h.w, h.h) ||
-        (inventoryOpen && (collides(px, py, v.x, v.y, v.w, v.h) ||
-                           collides(px, py, p.x, p.y, p.w, p.h)));
-}
 
 const cursor = { type: "", qty: 0 };
 
@@ -815,55 +1175,84 @@ function slotAt(px, py) {
             const r = slotRect(UI.inv, i, 8);
             if (collides(px, py, r.x, r.y, r.w, r.h)) return player.inventory.backpack[i];
         }
-        for (let i = 0; i < 4; i++) {
-            const r = slotRect(UI.craftGrid, i, 2);
-            if (collides(px, py, r.x, r.y, r.w, r.h)) return player.crafting[i];
+
+        const L = blockLayout();
+        if (L) {
+            for (const { slot, rect: r } of L.slots)
+                if (collides(px, py, r.x, r.y, r.w, r.h)) return slot;
+        } else {
+            for (let i = 0; i < 4; i++) {
+                const r = slotRect(UI.craftGrid, i, 2);
+                if (collides(px, py, r.x, r.y, r.w, r.h)) return player.crafting[i];
+            }
+            const o = slotRect(UI.craftOut, 0, 1);
+            if (collides(px, py, o.x, o.y, o.w, o.h)) return player.output;
         }
-        const o = slotRect(UI.craftOut, 0, 1);
-        if (collides(px, py, o.x, o.y, o.w, o.h)) return player.output;
     }
     return null;
 }
 
-function matchRecipe(ing) {
-    for (var i of recipies.filter(e => e.type == "ordered")) {
-        if (i.recipie.flat().every((val, index) => val === ing[index])) {
-            return {
-                type: i.for,
-                qty: i.qty
+function matchRecipe(slots, list = recipies) {
+    const ing = slots.map(s => s.type);
+    const counts = {};
+    for (const t of ing) if (t) counts[t] = (counts[t] || 0) + 1;
+
+    for (const r of list) {
+        if (r.type === "ordered") {
+            const flat = r.recipie.flat();
+            if (ing.every((t, i) => t === (flat[i] ?? ""))) return { type: r.for, qty: r.qty };
+        } else {
+            const need = Object.entries(r.ingredients);
+            if (need.length === Object.keys(counts).length &&
+                need.every(([t, n]) => counts[t] === n)) {
+                return { type: r.for, qty: r.qty };
             }
         }
     }
-
-    for (var i of recipies.filter(e => e.type == "noOrder" || !e.type)) {
-        var invalid = false;
-        for (var [type, count] of Object.entries[i.ingredients]) {
-            if (invalid) break;
-
-            if (ing.count(type) == count) {
-                invalid = true;
-                continue;
-            }
-        }
-        if (invalid) continue;
-
-        return {
-            type: i.for,
-            qty: i.qty
-        }
-    }
-
     return null;
+}
+
+function refreshOutput() {
+    const r = matchRecipe(player.crafting);
+    player.output.type = r ? r.type : "";
+    player.output.qty = r ? r.qty : 0;
+
+    if (openBlock && openBlock.type === "workbench") {
+        const d = getBlockData(openBlock.x, openBlock.y).slots;
+        const r3 = matchRecipe(d.slice(0, 9), recipies3x3);
+        d[9].type = r3 ? r3.type : "";
+        d[9].qty = r3 ? r3.qty : 0;
+    }
 }
 
 function clickSlot(s, right) {
-    if (s === player.output) {
-        if (!cursor.type && s.type) {
-            cursor.type = s.type; cursor.qty = s.qty;
-            s.type = ""; s.qty = 0;
+    if (s.output) {
+        if (!s.type) return;
+        if (cursor.type && (cursor.type !== s.type || !items[s.type].stackable ||
+            cursor.qty + s.qty > items[s.type].maxStack)) return;
+        cursor.type = s.type;
+        cursor.qty += s.qty;
+        const grid = s === player.output
+            ? player.crafting
+            : getBlockData(openBlock.x, openBlock.y).slots.slice(0, 9);
+        for (const c of grid) {
+            if (c.type && --c.qty <= 0) { c.type = ""; c.qty = 0; }
         }
+        refreshOutput();
         return;
     }
+
+    if (s.takeOnly) {
+        if (!s.type) return;
+        if (cursor.type && cursor.type !== s.type) return;
+        const n = Math.min(s.qty, items[s.type].maxStack - cursor.qty);
+        if (n <= 0) return;
+        cursor.type = s.type; cursor.qty += n;
+        s.qty -= n;
+        if (s.qty <= 0) { s.type = ""; s.qty = 0; }
+        return;
+    }
+    if (cursor.type && s.accepts && !s.accepts(cursor.type)) return;
 
     const def = cursor.type ? items[cursor.type] : null;
 
@@ -887,36 +1276,21 @@ function clickSlot(s, right) {
 
     if (cursor.qty <= 0) { cursor.type = ""; cursor.qty = 0; }
 
-    if (player.crafting.includes(s)) {
-        console.log("CRAFTING");
-        var r = matchRecipe(player.crafting);
-        if (r) {
-            // for (var i of player.crafting) {
-            //     console.log(i)
-            //     if (i.qty > 0) {
-            //         i.qty--;
-            //         if (i.qty <= 0) {
-            //             i.qty = 0;
-            //         }
-            //     }
-            // }
-
-            player.output.type = r.type;
-            player.output.qty = r.qty;
-        } else {
-            player.output.type = "";
-            player.output.qty = 0;
-        }
-    }
+    refreshOutput();
 }
 
 function closeInventory() {
+    const grid = openBlock && openBlock.type === "workbench" && getObject(openBlock.x, openBlock.y)
+        ? getBlockData(openBlock.x, openBlock.y).slots.slice(0, 9)
+        : [];
     inventoryOpen = false;
-    for (const s of [cursor, ...player.crafting]) {
+    openBlock = null;
+    for (const s of [cursor, ...player.crafting, ...grid]) {
         if (!s.type) continue;
         s.qty = addToInventory(s.type, s.qty);
         if (s.qty <= 0) { s.type = ""; s.qty = 0; }
     }
+    refreshOutput();
 }
 
 function tick(now) {
@@ -941,8 +1315,9 @@ function tick(now) {
     if (mouseDown && !inventoryOpen && !overUI(mouseX, mouseY)) {
         const tx = Math.floor((mouseX + camX) / TILE_SIZE);
         const ty = Math.floor((mouseY + camY) / TILE_SIZE);
-        if (!miningTile || tx !== miningCoords.x || ty !== miningCoords.y) {
-            canMine(tx, ty) ? startMiningTile(tx, ty) : stopMiningTile();
+        const t = resolveTarget(Math.floor((mouseX + camX) / TILE_SIZE), Math.floor((mouseY + camY) / TILE_SIZE));
+        if (!miningTile || t.x !== miningCoords.x || t.y !== miningCoords.y) {
+            canMine(t.x, t.y) ? startMiningTile(t.x, t.y) : stopMiningTile();
         }
     } else if (miningTile) {
         stopMiningTile();
@@ -951,6 +1326,12 @@ function tick(now) {
     if (miningTile && !canMine(miningCoords.x, miningCoords.y)) stopMiningTile();
 
     updateMining(dt);
+    updateSmelters(dt);
+
+    if (openBlock && (getObject(openBlock.x, openBlock.y) === null ||
+        Math.hypot(openBlock.x + 0.5 - player.x, openBlock.y + 0.5 - player.y) > PLAYER_REACH)) {
+        closeInventory();
+    }
 
     ctx.clearRect(0, 0, width, height);
     drawWorld();
@@ -991,6 +1372,18 @@ window.addEventListener("mousedown", (event) => {
     if (inventoryOpen && overUI(mouseX, mouseY)) {
         const s = slotAt(mouseX, mouseY);
         if (s) clickSlot(s, event.button === 2);
+        return;
+    }
+
+    if (event.button === 2 && !inventoryOpen) {
+        const t = resolveTarget(Math.floor((mouseX + camX) / TILE_SIZE), Math.floor((mouseY + camY) / TILE_SIZE));
+        const o = getObject(t.x, t.y);
+        if (o && objects[o].ui && Math.hypot(t.x + 0.5 - player.x, t.y + 0.5 - player.y) <= PLAYER_REACH) {
+            openBlock = { x: t.x, y: t.y, type: objects[o].ui };
+            inventoryOpen = true;
+        } else {
+            placeTile(Math.floor((mouseX + camX) / TILE_SIZE), Math.floor((mouseY + camY) / TILE_SIZE));
+        }
         return;
     }
 
